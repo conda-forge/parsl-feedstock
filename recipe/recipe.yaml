@@ -37,8 +37,9 @@ outputs:
         - python >=${{ python_min }}
         # requirements.txt
         - pyzmq >=17.1.2
+        - msgspec >=0.19
         - typeguard >=4,<5
-        - typing_extensions >=4.6,<5
+        - typing_extensions >=4.13,<5
         - dill
         - tblib
         - requests
@@ -242,9 +243,10 @@ outputs:
       run:
         - python >=${{ python_min }}
         - ${{ pin_subpackage(name, exact=True) }}
-        - pyyaml
+        - flux-core
         - cffi
         - jsonschema
+        - pyyaml
     tests:
       - python:
           imports:
