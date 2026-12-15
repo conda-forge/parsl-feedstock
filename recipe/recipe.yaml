@@ -243,18 +243,27 @@ outputs:
       run:
         - python >=${{ python_min }}
         - ${{ pin_subpackage(name, exact=True) }}
+        # upstream requires flux-python, which repackages the python bindings
+        # that flux-core builds; conda-forge's flux-core ships them
         - flux-core
-        - cffi
-        - jsonschema
-        - pyyaml
     tests:
       - python:
           imports:
             - parsl
+            - parsl.executors.flux.executor
+            - flux.job.executor
           pip_check: true
           python_version:
             - ${{ python_min }}.*
             - "*"
+      # parsl's own tests that start a Flux instance and run jobs in it, to
+      # check that flux-core stands in for flux-python. parsl's conftest.py
+      # does not load under pytest 9, and these tests do not need it.
+      - requirements:
+          run:
+            - pytest
+        script:
+          - pytest --pyargs parsl.tests.test_flux --noconftest -p no:cacheprovider -k "test_multiply or test_except or test_affinity or test_cancel"
 
   - package:
       name: ${{ name }}-with-proxystore
