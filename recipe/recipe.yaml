@@ -2,7 +2,7 @@ schema_version: 1
 
 context:
   name: parsl
-  version: "2026.11.30"
+  version: "2026.12.14"
 
 recipe:
   name: ${{ name|lower }}
@@ -10,7 +10,7 @@ recipe:
 
 source:
   url: https://pypi.org/packages/source/${{ name[0] }}/${{ name }}/parsl-${{ version }}.tar.gz
-  sha256: 7d9be045c979850ede28ad41c57b73eea0abcdbeb2b82219aa287cfa38afc438
+  sha256: 6031a6952ede751547db11a479c3a0cbaeea9d5ea77f02dea89e0b451d4d294f
 
 build:
   number: 0
@@ -37,8 +37,9 @@ outputs:
         - python >=${{ python_min }}
         # requirements.txt
         - pyzmq >=17.1.2
+        - msgspec >=0.19
         - typeguard >=4,<5
-        - typing_extensions >=4.6,<5
+        - typing_extensions >=4.13,<5
         - dill
         - tblib
         - requests
@@ -242,17 +243,27 @@ outputs:
       run:
         - python >=${{ python_min }}
         - ${{ pin_subpackage(name, exact=True) }}
-        - pyyaml
-        - cffi
-        - jsonschema
+        # upstream requires flux-python, which repackages the python bindings
+        # that flux-core builds; conda-forge's flux-core ships them
+        - flux-core
     tests:
       - python:
           imports:
             - parsl
+            - parsl.executors.flux.executor
+            - flux.job.executor
           pip_check: true
           python_version:
             - ${{ python_min }}.*
             - "*"
+      # parsl's own tests that start a Flux instance and run jobs in it, to
+      # check that flux-core stands in for flux-python. parsl's conftest.py
+      # does not load under pytest 9, and these tests do not need it.
+      - requirements:
+          run:
+            - pytest
+        script:
+          - pytest --pyargs parsl.tests.test_flux --noconftest -p no:cacheprovider -k "test_multiply or test_except or test_affinity or test_cancel"
 
   - package:
       name: ${{ name }}-with-proxystore
